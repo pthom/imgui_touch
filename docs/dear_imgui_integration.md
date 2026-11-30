@@ -119,7 +119,7 @@ Two kinds. All of them run headless, through Dear ImGui's null backend, in the C
 
 ### Unit tests: `tests/`
 
-- 47 tests for the swipe, the long press and the pinch (`test_touch_scroll.cpp`), 5 for the setup and the hooks (`test_touch_setup.cpp`).
+- 48 tests for the swipe, the long press and the pinch (`test_touch_scroll.cpp`), 5 for the setup and the hooks (`test_touch_setup.cpp`).
 - They call the layer's steps frame by frame, with events queued by hand (positions, buttons, fingers): each one checks one rule. For example: "a long press on a slider, with a touch source, does not move it", "a flick that reaches the end overshoots, then springs back to the end".
 - Run: `cmake -B build && cmake --build build && ctest --test-dir build`.
 

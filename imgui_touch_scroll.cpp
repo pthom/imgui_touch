@@ -44,7 +44,8 @@ Index of this file:
 // A finger still for half a second arms a long press, shown by a steady ring around it: when the finger lifts, it is a
 // right click (the context menus), as Windows' press-and-hold. Its release reaches no widget (no pointer on that
 // frame): a long press on a button is not a click. A move after the ring cancels it: the widget under the finger keeps
-// the press it got at the hold (a slider that drags after a pause, a text selection that grows).
+// the press it got at the hold (a slider that drags after a pause, a text selection that grows). A second finger
+// cancels it too: a long press is a one-finger gesture.
 // Past the end of the scroll, the content follows the finger with a growing resistance (the rubber band), and an
 // inertia that reaches the end overshoots; both spring back. ImGui clamps the scroll at each Begin(), so the content
 // past its end is drawn by moving its vertices after ImGui::Render() (ApplyTouchOverscroll), inside the window's
@@ -696,6 +697,8 @@ bool TouchScrollLetGo(bool even_awidget)
     const ImGuiID id = SentinelId();
     s.Inertia = ImVec2(0.0f, 0.0f);
     s.Pull = 0.0f;
+    s.WatchingLongPress = s.LongPressArmed = false;  // a long press is a one-finger gesture, even when a widget keeps
+                                                     // the press
     if (s.Owning)
     {
         s.Swiping = false;

@@ -1010,6 +1010,42 @@ TEST_CASE("Touch pinch: outside the widgets that take it, the pinch scales the f
     ImGui::GetStyle().FontScaleMain = 1.f;
 }
 
+TEST_CASE("Touch pinch: a second finger cancels the long press, when the pinch scales the font and when it is refused")
+{
+    struct Case
+    {
+        bool short_content;       // nothing scrolls: the swipe layer does not hold the press
+        bool fingers_with_press;  // the two fingers land in the frame of the press, before any widget has it
+        float scale;              // the font scale after the spread
+    };
+    // The swipe layer holds the press; nothing scrolls, the fingers land with the press; nothing scrolls, and the
+    // window's move took the press when the second finger lands (a widget keeps it: the pinch is refused)
+    for (Case c : {Case{false, false, 1.5f}, Case{true, true, 1.5f}, Case{true, false, 1.f}})
+    {
+        INFO("short_content: ", c.short_content, ", fingers_with_press: ", c.fingers_with_press);
+        Bench b;
+        b.short_content = c.short_content;
+        b.Frames(3);
+        ImGui::GetStyle().FontScaleMain = 1.f;
+        const ImVec2 first = b.lines_rect.GetCenter();
+        b.MoveTo(first);
+        ImGui::GetIO().AddMouseButtonEvent(0, true);
+        if (c.fingers_with_press)
+            Fingers(first, first + ImVec2(100, 0));
+        b.Frame();
+        Fingers(first, first + ImVec2(100, 0));  // the second finger is down
+        b.Frame();
+        Fingers(first, first + ImVec2(150, 0));  // it spreads, the first finger stays still past the long press
+        b.Frames(40);
+        CHECK(ImGui::GetStyle().FontScaleMain == c.scale);
+        LiftFingers();
+        b.Release();
+        CHECK(b.right_clicks == 0);
+        CHECK(!b.window_popup_open);
+        ImGui::GetStyle().FontScaleMain = 1.f;
+    }
+}
+
 TEST_CASE("Touch pinch: a widget that reads the data zooms and pans at once, from Started to Ended")
 {
     Bench b;

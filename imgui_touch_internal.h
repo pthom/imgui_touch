@@ -213,9 +213,9 @@ namespace ImGuiTouch
     // draw data is rendered
     void ApplyTouchOverscroll();
 
-    // A second finger landed (a pinch): the layer lets go of its press (no swipe, no tap, no inertia) and keeps the
-    // widgets out of it until the fingers lift. even_a_widget: a widget that holds the press (after a hold) loses it
-    // too; else it keeps it, and this returns false.
+    // A second finger landed (a pinch): the layer lets go of its press (no swipe, no tap, no inertia, no long press)
+    // and keeps the widgets out of it until the fingers lift. even_a_widget: a widget that holds the press (after a
+    // hold) loses it too; else it keeps it, and this returns false.
     bool TouchScrollLetGo(bool even_a_widget);
 
     // Two fingers that drag together, or a cancel: the layer releases its press for good, nothing parked, so that
