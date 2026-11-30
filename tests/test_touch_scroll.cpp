@@ -8,6 +8,8 @@
 #include "imgui_touch.h"
 #include "imgui_touch_internal.h"
 
+#include <initializer_list>
+
 namespace
 {
 
