@@ -70,15 +70,29 @@ The touch layer needs four things from the platform. Checked in each backend's s
 - *The fingers*: `ImGuiTouch::AddFingerEvent()` for each finger, with its phase. Without them: no pinch, no two-finger drag, and a touch the system takes over can end as a click.
 - *The keyboard* (phones): `ImGuiTouch::SetKeyboardInsets()`. Without it, a text field can hide under the keyboard.
 
-| Platform and backend | Finger or mouse | Touch screen | Fingers | Keyboard | To add |
-|---|---|---|---|---|---|
-| A browser, any of Dear ImGui's Emscripten backends, with `SetupEmscripten()` and `SetupEmscriptenKeyboard()` | yes | yes | yes, cancel included | yes | nothing |
-| iOS, the iOS example (Metal, its own `UITouch` code) | yes | yes | yes, cancel included | yes | nothing: an app copies its touch and keyboard code |
-| SDL2, SDL3 (a desktop touch screen; iOS and Android through SDL) | yes | no | no | no | SDL's finger events to `AddFingerEvent()` (down, motion, up; SDL3 also has canceled) and the flag: a dozen lines in the app's event loop, below; on a phone the keyboard's area |
-| Win32, and GLFW on Windows | yes (`GetMessageExtraInfo()`) | no | no | - | `WM_POINTER` messages to `AddFingerEvent()` (their canceled flag), the flag |
-| Android (`imgui_impl_android`) | yes (the tool type) | no | no: the first pointer only, as the mouse | no | each pointer of an `AMotionEvent` to `AddFingerEvent()` (`ACTION_CANCEL` too), the flag; the keyboard's height from the activity: the [Android example](examples/android_touch_demo/main.cpp) |
-| GLFW on Linux and macOS | no: GLFW does not tell a finger from a mouse | no | no | - | not possible through GLFW: `ScrollMode_Always` lets the mouse swipe |
-| macOS (`imgui_impl_osx`) | mouse and pen | - | - | - | a Mac has no touch screen |
+| Platform and backend | Finger or mouse | Touch screen | Fingers | Keyboard |
+|---|---|---|---|---|
+| A browser (Emscripten) | yes | yes | yes | yes |
+| iOS, the iOS example | yes | yes | yes | yes |
+| SDL2, SDL3 | yes | no | no | no |
+| Win32, GLFW on Windows | yes | no | no | - |
+| Android (`imgui_impl_android`) | yes | no | the first only | no |
+| GLFW on Linux and macOS | no | no | no | - |
+| macOS (`imgui_impl_osx`) | - | - | - | - |
+
+What an app adds:
+- *A browser*, any of Dear ImGui's Emscripten backends: nothing, with `SetupEmscripten()` and `SetupEmscriptenKeyboard()`. The fingers' cancel is included.
+- *iOS*: nothing. The iOS example (Metal) has its own `UITouch` code: an app copies its touch and keyboard code. The fingers' cancel is included.
+- *SDL2, SDL3* (a desktop touch screen, and iOS and Android through SDL):
+  - SDL's finger events to `AddFingerEvent()` (down, motion, up, and SDL3's canceled), and the flag: a dozen lines in the app's event loop, [below](#the-fingers-from-sdl)
+  - on a phone, the keyboard's area
+- *Win32, and GLFW on Windows*: the `WM_POINTER` messages to `AddFingerEvent()` (with their canceled flag), and the flag. The backends tell a finger from the mouse with `GetMessageExtraInfo()`.
+- *Android*: the backend tells a finger by its tool type, and passes the first pointer only, as the mouse. The app adds:
+  - each pointer of an `AMotionEvent` to `AddFingerEvent()` (`ACTION_CANCEL` too), and the flag
+  - the keyboard's height, from the activity
+  - see the [Android example](examples/android_touch_demo/main.cpp)
+- *GLFW on Linux and macOS*: not possible through GLFW, which does not tell a finger from a mouse. `ScrollMode_Always` lets the mouse swipe.
+- *macOS*: a Mac has no touch screen. The backend reports a mouse or a pen.
 
 ### The fingers from SDL
 
