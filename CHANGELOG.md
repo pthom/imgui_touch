@@ -1,0 +1,13 @@
+# Changelog
+
+# v0.1.1 (2026-12-01)
+
+- A second finger cancels the long press. A pinch with the thumb still opened the context menu when the fingers lifted.
+- The tests build with GCC and MSVC (a missing include).
+- The README shows the gestures in a video.
+
+Dear ImGui Bundle includes imgui_touch since [v1.93.100](https://github.com/pthom/imgui_bundle/releases/tag/v1.93.100), with Python bindings (`imgui_bundle.imgui_touch`).
+
+# v0.1.0 (2026-11-26)
+
+The first version, as a library of its own. It was Hello ImGui's touch layer, then a part of [imgui_kit](https://github.com/pthom/imgui_kit).

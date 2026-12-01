@@ -2,6 +2,8 @@
 
 A touch screen for [Dear ImGui](https://github.com/ocornut/imgui), as on a phone: an app made for the mouse works with a finger. With no change to its widgets.
 
+https://github.com/user-attachments/assets/01f141d5-d36b-455b-a0ec-55ecc7b317c8
+
 **Try it online, on a phone:** [the touch demo](https://pthom.github.io/imgui_touch/). With its code beside it, in C++ or Python: [the interactive explorer](https://pthom.github.io/imgui_explorer/?lib=imguitouch).
 
 *Status: early (0.1). The API may still change. It comes from [imgui_kit](https://github.com/pthom/imgui_kit), which keeps the layout helpers and the widgets.*
@@ -119,7 +121,7 @@ The examples (`-DIMGUI_TOUCH_BUILD_EXAMPLES=ON`): `examples/touch_demo` (GLFW, d
 
 ## In Python
 
-Dear ImGui Bundle includes it as `imgui_bundle.imgui_touch`, from its next release (after 1.93.0): `imgui_touch.setup()`, once after `imgui.create_context()`. An app run by Hello ImGui (`hello_imgui.run()`, `immapp.run()`) needs no call.
+Dear ImGui Bundle includes it as `imgui_bundle.imgui_touch`, since v1.93.100: `imgui_touch.setup()`, once after `imgui.create_context()`. An app run by Hello ImGui (`hello_imgui.run()`, `immapp.run()`) needs no call.
 
 ## Tests
 
