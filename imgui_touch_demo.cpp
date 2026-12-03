@@ -3,6 +3,9 @@
 //
 // One collapsing header per topic. Each section is marked with IMGUI_DEMO_MARKER, as in imgui_demo.cpp: a tool can
 // show the code of the section under the mouse. Plain Dear ImGui only: the demo shows what an app writes.
+//
+// Keep it in sync with its Python twin, in Dear ImGui Bundle (https://github.com/pthom/imgui_bundle):
+// bindings/imgui_bundle/demos_python/demos_imgui_explorer/imgui_touch_demo.py. Same sections, same order.
 
 /*
 
