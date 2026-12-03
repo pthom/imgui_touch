@@ -48,7 +48,10 @@ ImGuiTouch::SetupEmscriptenKeyboard();  // the phone's keyboard, for the text fi
 #endif
 ```
 
-- *Settings*: `ImGuiTouch::GetConfig()` (`ImGuiTouchConfig`), read at each frame. `SimulateTouch` lets the mouse play a finger, to try it on a desktop.
+- *Settings*: `ImGuiTouch::GetConfig()` (`ImGuiTouchConfig`), read at each frame. `SimulateTouch` lets the mouse play a finger, to try it on a desktop. Some gestures can be turned off:
+  - `LongPressIsRightClick = false`: no long press, and no ring.
+  - `PinchScalesFont = false`: a pinch outside the widgets that take it does nothing.
+  - `HoldShowsRipple = false`: no ring when a hold hands the press to a widget.
 - *A widget and its drags*: a finger held still for a moment, then moved, drags the widget under it (a text selection). A widget that should take the drags at once (a plot, a canvas) calls `ImGuiTouch::SetItemTakesDrags()` after it. A slider calls `ImGuiTouch::SetItemTakesDrags(ImGuiTouchAxis_X)`: a drag along its axis moves it at once, a drag across scrolls the window, as on iOS. With a Dear ImGui that tells the layer about its draggable widgets (`ImGuiContext::ItemDragAxisCallback`, in Dear ImGui Bundle's fork), its sliders and drags do this with no call.
 - *Two fingers on a widget* (instead of the font's scale), one call right after it:
   - `ImGuiTouch::ItemPinch()` returns the gesture at each frame (`ImGuiTouchPinch`: its center, its spread and its move since the last frame, its start and end). A canvas or a map applies the zoom and the pan at once, as on a phone. `RectPinch()` for a rectangle.

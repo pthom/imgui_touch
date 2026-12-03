@@ -1,5 +1,10 @@
 # Changelog
 
+# Unreleased
+
+- `HoldShowsRipple = false` turns off the ring that shows when a hold hands the press to a widget ([#2](https://github.com/pthom/imgui_touch/issues/2)).
+- The README names the settings that turn off a gesture.
+
 # v0.1.1 (2026-12-01)
 
 - A second finger cancels the long press. A pinch with the thumb still opened the context menu when the fingers lifted.

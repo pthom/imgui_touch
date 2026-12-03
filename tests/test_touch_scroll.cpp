@@ -73,6 +73,7 @@ struct Bench
     // Screen coordinates, as of the last frame
     ImRect button_rect, slider_rect, repeat_rect, child_rect, wide_rect, canvasRect, lines_rect;
     ImRect held_bar_rect;  // what DrawTouchScrollbarGrab() drew in the last frame: an inverted rect when nothing
+    int foreground_vtx = 0;  // the vertices in the foreground draw list in the last frame: the layer's rings and grab
     ImGuiWindow* bench_window = nullptr;  // their scroll bars: ImGui::GetWindowScrollbarRect()
     ImGuiWindow* wide_window = nullptr;
     ImGuiWindow* child_window = nullptr;
@@ -217,6 +218,7 @@ struct Bench
         held_bar_rect = ImRect(ImVec2(FLT_MAX, FLT_MAX), ImVec2(-FLT_MAX, -FLT_MAX));
         for (int i = vtx_before; i < foreground->VtxBuffer.Size; ++i)
             held_bar_rect.Add(foreground->VtxBuffer[i].pos);
+        foreground_vtx = foreground->VtxBuffer.Size;
         ImGui::Render();
         ImGuiTouch::ApplyTouchOverscroll();
         last_vtx_y = ImGui::FindWindowByName("Bench")->DrawList->VtxBuffer.back().pos.y;
@@ -653,6 +655,29 @@ TEST_CASE("Touch scroll: the hold's and the long press's delays come from the co
     CHECK(!b.item_popup_open);
     CHECK(b.right_clicks == right_clicks);
     config.LongPressSeconds = 0.5f;
+}
+
+TEST_CASE("Touch scroll: the hold shows a ripple when it hands the press over, unless the config turns it off")
+{
+    Bench b;
+    b.LongPressIsRightClick = false;  // no long press's ring: the ripple alone
+    b.Frames(3);
+    ImGuiTouchConfig& config = ImGuiTouch::GetConfig();
+    b.Press(b.button_rect.GetCenter());
+    b.Frames(15);  // 0.25 s: past the hold, the button has the press, the ripple grows
+    CHECK(ImGui::GetCurrentContext()->ActiveId == b.button_id);
+    CHECK(b.foreground_vtx > 0);
+    b.Frames(30);  // 0.75 s: the ripple faded
+    CHECK(b.foreground_vtx == 0);
+    b.Release();
+
+    config.HoldShowsRipple = false;
+    b.Press(b.button_rect.GetCenter());
+    b.Frames(15);  // the hold still hands the press over, with no ripple
+    CHECK(ImGui::GetCurrentContext()->ActiveId == b.button_id);
+    CHECK(b.foreground_vtx == 0);
+    b.Release();
+    config.HoldShowsRipple = true;
 }
 
 TEST_CASE("Touch scroll: a widget that takes the drags may keep a still finger past the long press")

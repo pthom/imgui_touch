@@ -135,6 +135,8 @@ struct ImGuiTouchConfig
     // A finger still for this long hands its press to the widget under it, which then gets the drag (iOS: 150 ms).
     // Zero: the widget gets the press at once, and a swipe scrolls only from where no widget is.
     float HoldSeconds = 0.15f;
+    // A ring that grows and fades around the finger when the hold hands it the press: the drag can start
+    bool HoldShowsRipple = true;
     // On a touch screen (never with a mouse): a finger still for LongPressSeconds, then lifted, is a right click (the
     // context menus); a ring around the finger shows when the lift will right click. The release reaches no widget:
     // a long press on a button is not a click. A move after the ring cancels it: the widget keeps its press.

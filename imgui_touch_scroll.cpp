@@ -506,8 +506,11 @@ static void FollowFinger(ImGuiTouchScrollState& s, ImGuiID id)
             ImGui::ClearActiveID();
             ReplayPress(io, s, true);
             EndPress(s);
-            s.RippleTime = g.Time;
-            s.RipplePos = io.MousePos;
+            if (GetTouchContext().Config.HoldShowsRipple)
+            {
+                s.RippleTime = g.Time;
+                s.RipplePos = io.MousePos;
+            }
         }
     }
     if (s.Swiping)
