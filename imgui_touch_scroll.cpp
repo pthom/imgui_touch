@@ -163,7 +163,8 @@ static ImGuiWindow* ScrollTarget(ImGuiWindow* w, ImGuiAxis axis)
 }
 
 // The widget under the press that asked for the drags at the last frame (SetItemTakesDrags), if any: in the
-// pressed window, or in a window that holds it as a child (a plot drawn in a child window of its own)
+// pressed window, or in a window that holds it as a child begun before the widget was noted (a plot drawn in a child
+// window of its own). A child begun after it is a panel drawn over it: the press is the panel's.
 const ImGuiTouchScrollState::DragTaker* FindDragTaker(const ImGuiTouchScrollState& s, const ImGuiWindow* w, ImVec2 pos)
 {
     for (const ImGuiTouchScrollState::DragTaker& t : s.PreviousTakers)
@@ -171,8 +172,12 @@ const ImGuiTouchScrollState::DragTaker* FindDragTaker(const ImGuiTouchScrollStat
         if (!t.Rect.Contains(pos))
             continue;
         for (const ImGuiWindow* x = w; x; x = (x->Flags & ImGuiWindowFlags_ChildWindow) ? x->ParentWindow : nullptr)
+        {
             if (x->ID == t.Window)
                 return &t;
+            if (x->BeginOrderWithinContext >= t.WindowsBegunBefore)
+                break;
+        }
     }
     return nullptr;
 }
@@ -825,7 +830,8 @@ void AddDragTaker(const ImRect& item_rect, bool long_press_is_right_click, ImGui
     ImRect rect = ClaimRectOnScreen(item_rect);
     if (rect.GetWidth() > 0.0f && rect.GetHeight() > 0.0f)
     {
-        ImGuiTouchScrollState::DragTaker taker = {window->ID, rect, long_press_is_right_click, axis};
+        ImGuiTouchScrollState::DragTaker taker = {window->ID, rect, long_press_is_right_click, axis,
+                                                  g.WindowsActiveCount};
         s.Takers.push_back(taker);
     }
 }

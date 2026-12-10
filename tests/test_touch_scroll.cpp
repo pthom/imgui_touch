@@ -41,6 +41,10 @@ struct Bench
     bool canvas_takes_drags = false;  // it calls SetItemTakesDrags()
     bool canvas_long_press_is_right_click = true;  // its argument
     int canvas_drag_axis = -1;   // >= 0: it calls SetItemTakesDrags(axis) instead
+    bool canvas_in_child = false;  // the canvas is drawn in a child window of its own (a plot), which takes the drags
+    bool overlay = false;  // a panel over the canvas's left part, drawn after it: a child window of 20 lines
+    float overlay_scroll_y = 0.f;
+    ImRect overlay_rect;
     bool wide_content = false;  // the window's content is wider than it: it scrolls sideways too
     bool canvas_takes_pinch = false;  // the adapters: SetItemPinchAsWheel() (1.1 per notch) and
                                     // SetItemTwoFingerPanAsMouseDrag()
@@ -139,11 +143,15 @@ struct Bench
         wide_rect = ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
         if (canvas)
         {
+            if (canvas_in_child)
+                ImGui::BeginChild("Plot", ImVec2(300.f, 50.f), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
             ImGui::InvisibleButton("Canvas", ImVec2(300.f, 50.f));
             canvas_id = ImGui::GetItemID();
             canvasRect = ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
             if (ImGui::IsItemActive())
                 canvas_drag += ImGui::GetIO().MouseDelta;
+            if (canvas_in_child)
+                ImGui::EndChild();  // the drags are claimed below, for the child: the last item
             if (canvas_takes_drags)
                 ImGuiTouch::SetItemTakesDrags(ImGuiTouchAxis_Any, canvas_long_press_is_right_click);
             if (canvas_drag_axis >= 0)
@@ -181,6 +189,18 @@ struct Bench
                     canvas_wheel_pos = ImGui::GetIO().MousePos;
                 }
             }
+        }
+        if (canvas && overlay)
+        {
+            const ImVec2 cursor = ImGui::GetCursorScreenPos();
+            ImGui::SetCursorScreenPos(canvasRect.Min);
+            ImGui::BeginChild("Overlay", ImVec2(100.f, 50.f), ImGuiChildFlags_Borders);
+            overlay_scroll_y = ImGui::GetScrollY();
+            for (int i = 0; i < 20; ++i)
+                ImGui::Text("Panel line %d", i);
+            ImGui::EndChild();
+            overlay_rect = ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+            ImGui::SetCursorScreenPos(cursor);
         }
         if (claim_canvases > 0)
         {
@@ -580,6 +600,39 @@ TEST_CASE("Touch scroll: a widget that takes the drags gets the press at once, a
     c.Drag(ImVec2(0.f, -40.f), 4);
     c.ReleaseStill();
     CHECK(c.scrollY > 0.f);
+}
+
+TEST_CASE("Touch scroll: a panel drawn over a widget that takes the drags scrolls under a finger")
+{
+    Bench b;
+    b.canvas = b.canvas_takes_drags = b.overlay = true;
+    b.Frames(3);
+    b.Press(b.overlay_rect.GetCenter());  // the panel is a child window, drawn after the canvas: the press is its own
+    CHECK(ImGui::GetCurrentContext()->ActiveId != b.canvas_id);
+    b.Drag(ImVec2(0.f, -30.f), 3);
+    b.ReleaseStill();
+    CHECK(Near(b.overlay_scroll_y, 30.f));
+    CHECK(b.canvas_drag.y == 0.f);
+    CHECK(b.scrollY == 0.f);
+    b.Press(ImVec2(b.canvasRect.Max.x - 20.f, b.canvasRect.GetCenter().y));  // beside the panel: the canvas's at once
+    CHECK(ImGui::GetCurrentContext()->ActiveId == b.canvas_id);
+    b.Drag(ImVec2(0.f, -30.f), 3);
+    b.ReleaseStill();
+    CHECK(Near(b.canvas_drag.y, -30.f));
+    CHECK(b.scrollY == 0.f);
+}
+
+TEST_CASE("Touch scroll: a widget drawn in a child window of its own takes the drags it claims after the child")
+{
+    Bench b;
+    b.canvas = b.canvas_takes_drags = b.canvas_in_child = true;
+    b.Frames(3);
+    b.Press(b.canvasRect.GetCenter());  // the press is in the child, the claim in its parent: the canvas has it at once
+    CHECK(ImGui::GetCurrentContext()->ActiveId == b.canvas_id);
+    b.Drag(ImVec2(0.f, -30.f), 3);
+    b.ReleaseStill();
+    CHECK(Near(b.canvas_drag.y, -30.f));
+    CHECK(b.scrollY == 0.f);
 }
 
 TEST_CASE("Touch scroll: a long press is a right click when the finger lifts, a shorter one or a moving one is not")

@@ -65,6 +65,8 @@ struct ImGuiTouchScrollState
         ImRect Rect;                // its visible part, on the screen
         bool LongPressIsRightClick;
         ImGuiAxis Axis;             // SetItemTakesDrags(X or Y): the drags along it only; ImGuiAxis_None: all, at once
+        int WindowsBegunBefore;     // the windows begun in the frame before it was noted: a child window begun
+                                    // later is a panel over it, not a part of it
     };
     ImVector<DragTaker> Takers, PreviousTakers;  // SetItemTakesDrags(): this frame's, the last frame's
     ImGuiAxis TakerAxis = ImGuiAxis_None;  // the press landed on a widget that takes the drags along this axis

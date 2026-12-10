@@ -4,6 +4,7 @@
 
 - `HoldShowsRipple = false` turns off the ring that shows when a hold hands the press to a widget ([#2](https://github.com/pthom/imgui_touch/issues/2)).
 - The README names the settings that turn off a gesture.
+- A panel drawn over a widget that takes the drags (a child window, drawn after it) gets the finger: a swipe scrolls its list. The widget under it took the press, and the list did not move.
 
 # v0.1.1 (2026-12-01)
 
