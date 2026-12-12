@@ -36,7 +36,7 @@ namespace ImGuiTouch
     // shows no keyboard on iOS). The field's keys never reach the backends (stopPropagation at the field, which is
     // outside the canvas). The field counts in UTF-16 units, ImGui's caret in bytes: converted here.
     // The script is imgui_touch_emscripten_keyboard.js, copied here by tools/embed_js.py (edit the .js, run the script).
-    // <embedded file="imgui_touch_emscripten_keyboard.js" sha1="f279e6e2cacaf0556507b1b03076ea76ae15601c">
+    // <embedded file="imgui_touch_emscripten_keyboard.js" sha1="258f943588f71c992ea537304a8670eb236ec763">
     const char* KEYBOARD_SCRIPT = R"JS(
 // imgui_touch: the phone's virtual keyboard in a browser: the page's side (the hidden field, the keyboard button).
 // https://github.com/pthom/imgui_touch (MIT license)
@@ -225,9 +225,13 @@ if (!window.imguiTouchKeyboard) {
       // (several lines: a multi-line text was pasted)
       if (lines.length > 1 || p.col < 12 || [...lines[p.line]].length - p.col < 12) K.pad(true);
     }, 700); };
+  // The field takes the focus without scrolling the page to it: a scroll that the page then undoes (scrollTo below)
+  // left the visible area's top wrong for a few frames, and the app's window moved down meanwhile, its text widget out
+  // of view
+  const focusField = () => input.focus({preventScroll: true});
   const focusNow = (e) => {
     log('focus from the button (' + e.type + ')');
-    e.preventDefault(); e.stopPropagation(); input.focus(); refresh(); };
+    e.preventDefault(); e.stopPropagation(); focusField(); refresh(); };
   button.addEventListener('touchend', focusNow);
   button.addEventListener('mouseup', focusNow);
   button.addEventListener('click', (e) => e.preventDefault());
@@ -246,7 +250,7 @@ if (!window.imguiTouchKeyboard) {
     log('touchend at y ' + Math.round(y) + ', the line at ' + Math.round(top));
     if (y >= top - h && y <= top + 2 * h) {
       log('focus from a tap on the line');
-      K.tapOpenedAt = performance.now(); input.focus(); refresh(); }
+      K.tapOpenedAt = performance.now(); focusField(); refresh(); }
   }, {capture: true});
   // Typing: the field's new value against the mirror: a removal at the caret, an insertion
   input.addEventListener('input', (e) => {
