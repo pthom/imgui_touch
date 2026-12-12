@@ -135,7 +135,8 @@ struct ImGuiTouchClaimTransform
 struct ImGuiTouchCaretView
 {
     ImGuiID Window = 0;
-    ImVec2 InContent = ImVec2(-1.0f, -1.0f);
+    ImVec2 InContent = ImVec2(-1.0f, -1.0f);  // the caret, in its window's content (unscrolled)
+    float LineHeight = 0.0f;
     ImVec2 Visible;  // the visible area's top and bottom
     int FramesLeft = 0;
 };

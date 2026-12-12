@@ -136,6 +136,79 @@ TEST_CASE("Keyboard insets: the active text field scrolls above the keyboard")
     ImGui::DestroyContext();
 }
 
+TEST_CASE("Keyboard insets: a code editor that the keyboard hides whole scrolls above it, and keeps the keyboard")
+{
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    ImGui_ImplNull_Init();
+    float editor_top = 0.f, caret_y = 0.f;
+    bool editor_drawn = false;
+    const float tab_bar = 60.f;
+    // A full-screen window that keeps out of the keyboard. In it, a page that scrolls (a child, above a tab bar):
+    // lines, a code editor that fills the room left (8 lines at least), a line. The editor: a child that asks for
+    // text while it has the focus, as ImGuiColorTextEdit (keys mode)
+    auto frame = [&](bool focus_editor) {
+        ImGui_ImplNull_NewFrame();
+        io.DisplaySize = ImVec2(400, 600);
+        io.DeltaTime = 1.f / 60.f;
+        ImGui::NewFrame();
+        ImGuiTouchKeyboardInsets keyboard = ImGuiTouch::GetKeyboardInsets();
+        ImGui::SetNextWindowPos(ImVec2(0, keyboard.Top));
+        ImGui::SetNextWindowSize(ImVec2(400, 600 - keyboard.Top - keyboard.Bottom));
+        ImGui::Begin("app", nullptr, ImGuiWindowFlags_NoDecoration);
+        ImGui::BeginChild("page", ImVec2(0, -tab_bar));
+        const float page_height = ImGui::GetContentRegionAvail().y, line = ImGui::GetTextLineHeightWithSpacing();
+        for (int i = 0; i < 20; i++)
+            ImGui::Text("Line %d", i);
+        if (focus_editor)
+            ImGui::SetNextWindowFocus();
+        editor_top = ImGui::GetCursorScreenPos().y;
+        const float room = page_height - ImGui::GetCursorPosY() - line;
+        editor_drawn = ImGui::BeginChild("editor", ImVec2(0, ImMax(room, 8 * line)));
+        if (editor_drawn)
+        {
+            for (int i = 0; i < 6; i++)
+                ImGui::Text("code %d", i);
+            caret_y = ImGui::GetCursorScreenPos().y - line;  // on the last line
+            if (ImGui::IsWindowFocused())
+            {
+                ImGuiPlatformImeData& ime = ImGui::GetCurrentContext()->PlatformImeData;
+                ime.WantVisible = ime.WantTextInput = true;
+                ime.InputPos = ImVec2(20, caret_y);
+                ime.InputLineHeight = ImGui::GetTextLineHeight();
+            }
+        }
+        ImGui::EndChild();
+        ImGui::Text("Below");
+        ImGui::EndChild();
+        ImGui::Button("tab bar");
+        ImGui::End();
+        ImGui::Render();
+    };
+    frame(false);
+    frame(true);
+    frame(false);
+    REQUIRE(ImGui::GetCurrentContext()->PlatformImeData.WantTextInput);
+
+    const float visible_bottom = 300.f;
+    CHECK(editor_top > visible_bottom - tab_bar);  // the keyboard will hide the whole editor
+    ImGuiTouch::SetKeyboardInsets(ImGuiTouchKeyboardInsets{0.f, 600.f - visible_bottom});
+    int frames_without_text = 0;  // the browser's keyboard closes after a few
+    for (int i = 0; i < 8; i++)
+    {
+        frame(false);
+        frames_without_text += ImGui::GetCurrentContext()->PlatformImeData.WantTextInput ? 0 : 1;
+    }
+    CHECK(frames_without_text <= 1);
+    CHECK(ImGui::GetCurrentContext()->PlatformImeData.WantTextInput);  // the editor kept the keyboard
+    CHECK(caret_y + ImGui::GetTextLineHeight() <= visible_bottom - tab_bar);  // and its caret is above it
+
+    ImGuiTouch::SetKeyboardInsets(ImGuiTouchKeyboardInsets{});
+    ImGui_ImplNull_Shutdown();
+    ImGui::DestroyContext();
+}
+
 TEST_CASE("Url zones: outside a browser, the caller opens its links itself")
 {
     HookBench b;

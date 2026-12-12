@@ -21,24 +21,31 @@ static void KeepCaretInView(ImGuiContext& g, ImGuiTouchCaretView& view, bool key
 {
     const ImGuiPlatformImeData& ime = g.PlatformImeData;  // the last complete frame's
     ImGuiWindow* window = g.NavWindow;
-    if (!keyboard_shown || !ime.WantTextInput || window == nullptr)
+    // A widget that the shrunk layout hides whole (a child out of its parent's view) draws nothing, and asks for no
+    // text: its caret is followed from its last place in its window, which Dear ImGui still places, until the
+    // scrolls below bring it back
+    const bool hidden = !ime.WantTextInput && window != nullptr && window->ID == view.Window && view.FramesLeft > 0;
+    if (!keyboard_shown || window == nullptr || !(ime.WantTextInput || hidden))
     {
         view = ImGuiTouchCaretView();
         return;
     }
-    ImVec2 in_content(ime.InputPos.x + window->Scroll.x, ime.InputPos.y + window->Scroll.y);
+    const ImVec2 in_content = hidden ? view.InContent : ime.InputPos - window->Pos + window->Scroll;
     bool changed = window->ID != view.Window || in_content.x != view.InContent.x || in_content.y != view.InContent.y
                    || visible_top != view.Visible.x || visible_bottom != view.Visible.y;
     if (changed)
         view.FramesLeft = 3;  // the layout takes a frame or two to follow a new visible area
     view.Window = window->ID;
     view.InContent = in_content;
+    if (!hidden)
+        view.LineHeight = ime.InputLineHeight;
     view.Visible = ImVec2(visible_top, visible_bottom);
     if (view.FramesLeft == 0)
         return;
     --view.FramesLeft;
-    float margin = ime.InputLineHeight * 0.5f;
-    float top = ime.InputPos.y - margin, bottom = ime.InputPos.y + ime.InputLineHeight + margin;
+    float margin = view.LineHeight * 0.5f;
+    float caret_y = window->Pos.y + in_content.y - window->Scroll.y;
+    float top = caret_y - margin, bottom = caret_y + view.LineHeight + margin;
     for (ImGuiWindow* w = window; w != nullptr; w = w->ParentWindow)
     {
         ImRect clip = w->InnerClipRect;
