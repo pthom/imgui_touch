@@ -203,10 +203,23 @@ if (!window.imguiTouchKeyboard) {
   // window). C++ drops the clicks meanwhile.
   K.tapOpenedAt = -1e9;
   K.dropTapClicks = () => (performance.now() - K.tapOpenedAt < 600) ? 1 : 0;
-  // The second tap on the active widget's line (ImGui gives the line, not the widget's width)
+  // The second tap on the active widget's line (ImGui gives the line, not the widget's width). A tap only: a drag (a
+  // text selection) or a long press (a right click) that ends on the line leaves the keyboard closed, and the field
+  // off the line, so that the next touches there still reach ImGui
+  const kTapMaxMove = 10;  // CSS px
+  const kTapMaxMs = 500;   // ImGuiTouchConfig::LongPressSeconds' default
+  let lineTouch = null;    // where and when the last touch started
+  document.addEventListener('touchstart', (e) => {
+    const t = e.changedTouches[0];
+    lineTouch = t ? {x: t.clientX, y: t.clientY, at: performance.now()} : null;
+  }, {capture: true, passive: true});
   document.addEventListener('touchend', (e) => {
     if (!K.want || document.activeElement === input || e.target === button || !e.changedTouches.length) return;
-    const r = canvasRect(), s = scale(r), top = r.top + K.y * s, h = K.h * s, y = e.changedTouches[0].clientY;
+    const t = e.changedTouches[0];
+    const isTap = lineTouch !== null && performance.now() - lineTouch.at < kTapMaxMs
+                  && Math.hypot(t.clientX - lineTouch.x, t.clientY - lineTouch.y) <= kTapMaxMove;
+    if (!isTap) return;
+    const r = canvasRect(), s = scale(r), top = r.top + K.y * s, h = K.h * s, y = t.clientY;
     log('touchend at y ' + Math.round(y) + ', the line at ' + Math.round(top));
     if (y >= top - h && y <= top + 2 * h) {
       log('focus from a tap on the line');

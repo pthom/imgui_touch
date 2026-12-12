@@ -36,7 +36,7 @@ namespace ImGuiTouch
     // shows no keyboard on iOS). The field's keys never reach the backends (stopPropagation at the field, which is
     // outside the canvas). The field counts in UTF-16 units, ImGui's caret in bytes: converted here.
     // The script is imgui_touch_emscripten_keyboard.js, copied here by tools/embed_js.py (edit the .js, run the script).
-    // <embedded file="imgui_touch_emscripten_keyboard.js" sha1="258f943588f71c992ea537304a8670eb236ec763">
+    // <embedded file="imgui_touch_emscripten_keyboard.js" sha1="9a6f90c5faa160de3ad1c76c8fb9af4b9d5e7766">
     const char* KEYBOARD_SCRIPT = R"JS(
 // imgui_touch: the phone's virtual keyboard in a browser: the page's side (the hidden field, the keyboard button).
 // https://github.com/pthom/imgui_touch (MIT license)
@@ -243,10 +243,23 @@ if (!window.imguiTouchKeyboard) {
   // window). C++ drops the clicks meanwhile.
   K.tapOpenedAt = -1e9;
   K.dropTapClicks = () => (performance.now() - K.tapOpenedAt < 600) ? 1 : 0;
-  // The second tap on the active widget's line (ImGui gives the line, not the widget's width)
+  // The second tap on the active widget's line (ImGui gives the line, not the widget's width). A tap only: a drag (a
+  // text selection) or a long press (a right click) that ends on the line leaves the keyboard closed, and the field
+  // off the line, so that the next touches there still reach ImGui
+  const kTapMaxMove = 10;  // CSS px
+  const kTapMaxMs = 500;   // ImGuiTouchConfig::LongPressSeconds' default
+  let lineTouch = null;    // where and when the last touch started
+  document.addEventListener('touchstart', (e) => {
+    const t = e.changedTouches[0];
+    lineTouch = t ? {x: t.clientX, y: t.clientY, at: performance.now()} : null;
+  }, {capture: true, passive: true});
   document.addEventListener('touchend', (e) => {
     if (!K.want || document.activeElement === input || e.target === button || !e.changedTouches.length) return;
-    const r = canvasRect(), s = scale(r), top = r.top + K.y * s, h = K.h * s, y = e.changedTouches[0].clientY;
+    const t = e.changedTouches[0];
+    const isTap = lineTouch !== null && performance.now() - lineTouch.at < kTapMaxMs
+                  && Math.hypot(t.clientX - lineTouch.x, t.clientY - lineTouch.y) <= kTapMaxMove;
+    if (!isTap) return;
+    const r = canvasRect(), s = scale(r), top = r.top + K.y * s, h = K.h * s, y = t.clientY;
     log('touchend at y ' + Math.round(y) + ', the line at ' + Math.round(top));
     if (y >= top - h && y <= top + 2 * h) {
       log('focus from a tap on the line');
